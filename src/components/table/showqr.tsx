@@ -11,10 +11,15 @@ interface QRProps {
 export default function TableQRModal({ isOpen, table, onClose }: QRProps) {
   if (!isOpen || !table) return null;
 
-  // Dynamically points out order portal URL targeting specific table primary keys
-  const targetScanUrl = typeof window !== "undefined" 
-    ? `${window.location.origin}/order-portal?tableId=${table.id}`
-    : `/order-portal?tableId=${table.id}`;
+  // 1. DYNAMIC ROUTE CLEANING LOGIC
+  // If tableNumber matches standard "Table XX" layout, isolate the digits (e.g. "Table 05" -> "5")
+  // Otherwise, fallback directly to the raw label code string (e.g. "VIP 001")
+  const numericMatch = table.tableNumber.match(/Table\s+(\d+)/i);
+  const URLSlug = numericMatch ? parseInt(numericMatch[1], 10).toString() : table.tableNumber;
+
+  // 2. FIXED PRODUCTION ROUTE PATH BUILDER
+  // Swapped window.location.origin to use your live Vercel deployment URL domain target
+  const targetScanUrl = `https://karsakitchen.vercel.app/landing/${URLSlug}`;
 
   // Uses unauthenticated micro-service API blocks to quickly build scannable matrices safely
   const qrImageSource = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(targetScanUrl)}&margin=10`;
